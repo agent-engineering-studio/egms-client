@@ -2,7 +2,6 @@
 #
 #   docker compose up                         the page of a Comune: http://127.0.0.1:3003
 #   docker compose --profile notebook up      + the notebooks: http://127.0.0.1:8889
-#   docker compose --profile mcp up           + the MCP server: http://127.0.0.1:8768/mcp
 #   docker compose run --rm cli --help        the command line
 #
 # Every setting is in .env (copy .env.example). The ports listen on 127.0.0.1
@@ -116,17 +115,6 @@ services:
       disable: true
     ports:
       - "127.0.0.1:${EGMS_NOTEBOOK_PORT:-8889}:8889"
-
-  # EGMS as tools for AI agents, over HTTP (streamable): http://127.0.0.1:8768/mcp
-  mcp:
-    <<: *egms
-    container_name: egms-client-mcp
-    profiles: [mcp]
-    command: ["egms", "mcp", "--http", "8768", "--host", "0.0.0.0", "--data-dir", "/data"]
-    healthcheck:
-      disable: true
-    ports:
-      - "127.0.0.1:${EGMS_MCP_PORT:-8768}:8768"
 
   cli:
     <<: *egms

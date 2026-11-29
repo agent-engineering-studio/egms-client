@@ -147,20 +147,35 @@ asyncio.run(main())
    magnitude cannot tell a slope speeding up from one slowing down, and turns
    noise into a positive number (1.24 mm/year² at the still Murge). Compute
    every statistic of a cell on the same pixels.
-13. **Quote the facts, then check.** Every number you write comes from a
-   tool's facts, with its release, window and reliability. Before giving the
-   text to a person, run `check_answer` (MCP) or `check_text` and
-   `check_signs`, and fix what they find. "0.0" is not an answer for a
+13. **Quote the facts, then check.** Every number you write comes from the
+   facts a function returned, with its release, window and reliability. Before giving the
+   text to a person, run `egms_client.check.check_answer` (or `check_text`
+   and `check_signs`), and fix what they find. "0.0" is not an answer for a
    place that is not measured.
 14. **Errors:** `EgmsError` means the server answered but refused. Its
    message is the archive's message, so show it rather than retrying
    blindly.
 
-## Without writing code
+## Answers in one call
 
-If the user only needs answers (not code), the MCP server may already be
-connected: tools `releases`, `find_files`, `velocity_at`, `area_summary`,
-`moving_points` and `check_answer` from `egms mcp` (extra `mcp`). Prefer them to downloading data by hand.
+If the user only needs answers (not a pipeline), use `egms_client.answers`
+(extra `raster`): each function takes an `EgmsArchive` and returns facts,
+with the tiles fetched and bounded. Prefer them to downloading data by hand.
+
+```python
+from egms_client import ANSWER_RULES, EgmsArchive, answers, check_answer
+
+async with EgmsArchive() as archive:
+    files = await answers.find_files(archive, (14.05, 40.80, 14.20, 40.88))
+    point = await answers.velocity_at(archive, 14.12, 40.83)
+    area = await answers.area_summary(archive, (14.05, 40.80, 14.20, 40.88))
+    moving = await answers.moving_points(archive, (14.05, 40.80, 14.20, 40.88))
+check_answer(text, point)  # ok, numbers_not_in_facts, wrong_sign, wrong_fact
+```
+
+`ANSWER_RULES` holds the rules for wording these facts: give them to the
+assistant that writes the answer. A box touching more than `max_tiles` L3
+tiles (9, about 60 MB each) raises `ValueError`: narrow it.
 
 ## When reporting results
 

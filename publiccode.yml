@@ -4,8 +4,8 @@ publiccodeYmlVersion: "0"
 name: egms-client
 url: "https://github.com/agent-engineering-studio/egms-client.git"
 landingURL: "https://agentengineering.it/egms-client/"
-releaseDate: "2026-11-28"
-softwareVersion: "0.11.0"
+releaseDate: "2026-11-29"
+softwareVersion: "0.12.0"
 platforms: [linux, mac, windows]
 categories: [geographic-information-systems, data-analytics, data-collection]
 developmentStatus: beta
@@ -23,7 +23,7 @@ description:
       Python con riga di comando: scarica le mappe della velocità verticale ed est-ovest (una
       cella ogni 100 metri) e i punti di misura con la loro serie temporale, li incolla su
       un'area qualsiasi, li converte in tabelle e GeoParquet, trova le serie che accelerano o
-      cambiano velocità e gli errori di elaborazione. Ha un server MCP perché un assistente AI
+      cambiano velocità e gli errori di elaborazione. Dà le risposte come dati, perché un assistente AI
       risponda con i numeri dei dati, citando release e file. Non scarica mai due volte lo
       stesso file e rispetta i limiti dell'archivio. Serve una chiave gratuita del Copernicus
       Land Monitoring Service. Non usa dati personali. Una velocità del terreno non è un'allerta:
@@ -34,7 +34,7 @@ description:
       - Punti di misura e serie temporali come tabelle e GeoParquet
       - Accelerazione, stagionalità, cambi di velocità e salti di elaborazione
       - Velocità verticale ed est-ovest ricavata dai punti ascendenti e discendenti
-      - Riga di comando e server MCP per gli assistenti AI
+      - Riga di comando e risposte come dati per gli assistenti AI
       - Quanto fidarsi di ogni velocità, e la finestra di date dei dati
       - Pagina per il sito del Comune con Bootstrap Italia, in Docker, incorporabile
     screenshots:
@@ -51,7 +51,7 @@ description:
       with a command line: it downloads the maps of vertical and east-west speed (one cell every
       100 metres) and the measurement points with their time series, pastes them over any area,
       turns them into tables and GeoParquet, and finds the series that accelerate or change
-      speed, and the processing errors. It has an MCP server so that an AI assistant answers with
+      speed, and the processing errors. It gives answers as data so that an AI assistant answers with
       the numbers of the data, citing release and file. It never downloads the same file twice
       and keeps within the archive's limits. It needs a free key of the Copernicus Land
       Monitoring Service. It uses no personal data. A ground velocity is not an alert: for danger,
@@ -62,7 +62,7 @@ description:
       - Measurement points and time series as tables and GeoParquet
       - Acceleration, seasonality, changes of speed and processing jumps
       - Vertical and east-west speed from ascending and descending points
-      - Command line and an MCP server for AI assistants
+      - Command line and answers as data for AI assistants
       - How far to trust each velocity, and the window of dates of the data
       - A page for the site of a Comune with Bootstrap Italia, in Docker, embeddable
     screenshots:

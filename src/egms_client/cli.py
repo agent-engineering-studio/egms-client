@@ -50,8 +50,6 @@ def main(argv: Sequence[str] | None = None, *, client: httpx.AsyncClient | None 
     try:
         if args.command == "convert":
             return _convert(args)
-        if args.command == "mcp":
-            return _mcp(args)
         if args.command == "check":
             return _check(args)
         if args.command == "records":
@@ -64,7 +62,7 @@ def main(argv: Sequence[str] | None = None, *, client: httpx.AsyncClient | None 
         print(f"egms: {exc}", file=sys.stderr)
         return 1
     except ImportError as exc:
-        extra = {"mosaic": "raster", "init": "raster", "mcp": "mcp"}.get(args.command, "tables")
+        extra = {"mosaic": "raster", "init": "raster"}.get(args.command, "tables")
         print(f"egms: {exc} (pip install 'egms-client[{extra}]')", file=sys.stderr)
         return 1
 
@@ -254,19 +252,6 @@ def _records(args: argparse.Namespace) -> int:
     return 1 if bad else 0
 
 
-def _mcp(args: argparse.Namespace) -> int:
-    from egms_client.mcp_server import run
-
-    run(
-        directory=Path(args.data_dir) if args.data_dir else None,
-        max_tiles=args.max_tiles,
-        key_file=Path(args.key_file) if args.key_file else None,
-        http_port=args.http,
-        http_host=args.host,
-    )
-    return 0
-
-
 def _query(args: argparse.Namespace, release: str) -> Query:
     bbox: Any = _bbox(args.bbox) if args.bbox else None
     return Query(
@@ -368,26 +353,13 @@ def _parser() -> argparse.ArgumentParser:
     offline.add_argument(
         "--concurrency", type=int, default=2, help="the archive allows 2 per account"
     )
-    server = commands.add_parser(
-        "mcp", help="serve EGMS as tools for AI agents, over stdio (extra mcp)"
-    )
-    server.add_argument(
-        "--data-dir", help="tile cache (default: $DATA_ROOT/egms-client or user cache)"
-    )
-    server.add_argument(
-        "--max-tiles", type=int, default=9, help="L3 tiles area_summary downloads at most per box"
-    )
-    server.add_argument(
-        "--http", type=int, metavar="PORT", help="serve over HTTP at /mcp on this port, not stdio"
-    )
-    server.add_argument(
-        "--host", default="127.0.0.1", help="the address HTTP listens on (0.0.0.0 in a container)"
-    )
     check = commands.add_parser(
         "check", help="check a text against the facts it was written from (no key needed)"
     )
     check.add_argument("text", help="the text (Markdown or plain)")
-    check.add_argument("facts", help="the facts, as JSON (an MCP answer, or egms_client.facts)")
+    check.add_argument(
+        "facts", help="the facts, as JSON (from egms_client.answers or egms_client.facts)"
+    )
     check.add_argument("--lang", choices=("en", "it"), default="en")
     records = commands.add_parser(
         "records", help="check files of records against opendata-record v1 or v2 (extra records)"

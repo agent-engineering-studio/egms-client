@@ -1,6 +1,6 @@
 """How faithfully a text quotes the facts: numbers invented, swapped, rounded wrong, or flipped.
 
-The MCP tools answer with facts (:mod:`egms_client.facts`); a model turns
+The library answers with facts (:mod:`egms_client.facts`); a model turns
 them into words. :func:`egms_client.check.check_text` refuses a number that
 is not in the facts, :func:`~egms_client.check.check_signs` one with the
 wrong direction, :func:`~egms_client.check.check_claims` one said of the

@@ -46,6 +46,7 @@ from egms_client.auth import (
     parse_token,
     token_request,
 )
+from egms_client.check import Checked, check_answer
 from egms_client.client import (
     ENV_DATA_DIR,
     ENV_DATA_ROOT,
@@ -57,11 +58,13 @@ from egms_client.client import (
     default_directory,
 )
 from egms_client.errors import EgmsError
+from egms_client.facts import ANSWER_RULES
 from egms_client.offline import InitResult, TileOutcome, init
 
 __version__ = version("egms-client")
 
 __all__ = [
+    "ANSWER_RULES",
     "ARCHIVE_URL",
     "COMPONENTS",
     "ENV_DATA_DIR",
@@ -73,6 +76,7 @@ __all__ = [
     "MAX_DOWNLOADS",
     "PRODUCT_TYPES",
     "TILE_SIZE_M",
+    "Checked",
     "Component",
     "Direction",
     "EgmsArchive",
@@ -93,6 +97,7 @@ __all__ = [
     "__version__",
     "api_release",
     "assertion",
+    "check_answer",
     "check_download",
     "default_directory",
     "download_url",

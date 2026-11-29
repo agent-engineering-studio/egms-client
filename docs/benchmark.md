@@ -5,7 +5,7 @@ answer is already known. These are five such places. The expected ranges
 come from a source outside EGMS (INGV, ARPAE, IFFI, the geology), never from
 the data under test.
 
-Every check runs the library the way a user or the MCP server would, on
+Every check runs the library the way a user or an assistant built on it would, on
 small crops of the real archive committed in
 [`benchmarks/data/`](https://github.com/agent-engineering-studio/egms-client/tree/main/benchmarks/data)
 (9.7 MB, release 2020-2025, fetched on 23 November 2026). CI scores them

@@ -114,22 +114,12 @@ def test_pozzuoli_rises_and_the_sea_has_no_velocity(tmp_path: Path) -> None:
     assert sea.velocity is None
 
 
-def test_the_mcp_server_summarises_campi_flegrei(tmp_path: Path) -> None:
-    """area_summary on real data, through an MCP client (one or two L3 tiles)."""
-    pytest.importorskip("mcp")
-    from mcp import Client
+def test_area_summary_of_campi_flegrei(tmp_path: Path) -> None:
+    """answers.area_summary on real data (one or two L3 tiles)."""
+    from egms_client import answers
 
-    from egms_client.mcp_server import create_server
-
-    async def main() -> Any:
-        box = {"west": 14.05, "south": 40.80, "east": 14.20, "north": 40.88}
-        async with Client(create_server(directory=tmp_path)) as client:
-            return await client.call_tool("area_summary", {**box, "release": "2020-2025"})
-
-    result = asyncio.run(main())
-    assert not result.is_error, result.content
-    area = result.structured_content
-    assert area is not None
+    box = (14.05, 40.80, 14.20, 40.88)
+    area = run(lambda a: answers.area_summary(a, box, release="2020-2025", directory=tmp_path))
     assert area["max"] > 50 and area["share_above"] > 0.1  # the caldera rises
     assert area["files"] and all(f.startswith("EGMS_L3_") for f in area["files"])
 

@@ -1,4 +1,4 @@
-# egms-client with every extra: the library, the command line, the MCP server,
+# egms-client with every extra: the library, the command line,
 # the API behind the page of a Comune (demo/api.py) and the notebooks. The page
 # itself is another image, built from demo/web.
 #
@@ -35,7 +35,7 @@ COPY src src
 RUN uv sync --locked --no-dev --all-extras --group demo --group examples --no-editable
 
 # Fail the build, not the first run, if a system library is missing.
-RUN python -c "import rasterio, pyproj, pandas, mcp, starlette, uvicorn, shapefile, egms_client"
+RUN python -c "import rasterio, pyproj, pandas, starlette, uvicorn, shapefile, egms_client"
 
 COPY demo/api.py demo/admin.py demo/boundaries.py demo/sensors.py demo/notebook.sh demo/
 COPY benchmarks benchmarks
