@@ -11,7 +11,7 @@
 # Check kinds:
 #   value   L3 velocity of the 100 m cell at a point (what velocity_at reads);
 #           min / max in mm/year, or none = true where nothing is measured.
-#   area    a statistic of mcp_server.summarize over a box (what area_summary
+#   area    a statistic of facts.summarize over a box (what answers.area_summary
 #           returns): coverage, median, p5, p95, min, max, share_below, share_above.
 #   points  a statistic of the L2B line-of-sight velocity of the coherent
 #           points within radius_m of a point: count, min, median.

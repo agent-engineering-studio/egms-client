@@ -31,8 +31,9 @@ entra nel Catalogo del software di Developers Italia.
 - Un **formato aperto per i dati di ogni fonte**, i
   [record](api/records.md): un sensore o un file del Comune compaiono
   nella pagina senza scrivere codice.
-- Un **server MCP** perché un assistente AI risponda con i numeri dei dati,
-  citando release, date e file.
+- Delle **funzioni Python per gli assistenti AI** (`egms_client.answers`),
+  perché un assistente risponda con i numeri dei dati, citando release,
+  date e file.
 
 Serve una chiave di servizio gratuita del Copernicus Land Monitoring Service
 (CLMS): come ottenerla è nella [pagina iniziale](index.md#2-get-a-service-key-once-2-minutes).
@@ -222,8 +223,9 @@ Il progetto dà il software. Queste cose sono di chi lo usa.
 
 I numeri della libreria sono calcolati dai dati con codice aperto e
 verificato. Un modello linguistico non produce mai un numero: lo riceve
-come dato, con release, date, file e affidabilità. Il server MCP dà a un
-assistente AI questi dati, e le sue istruzioni gli chiedono di citarli come
+come dato, con release, date, file e affidabilità. Le funzioni di
+`egms_client.answers` danno a un assistente AI questi dati, e le regole di
+`ANSWER_RULES` gli chiedono di citarli come
 sono, di mantenere il segno, di dire quanto fidarsi e di non trasformare mai
 una velocità in un giudizio di sicurezza. Prima di rispondere, l'assistente
 può controllare il suo testo con `check_answer`, che trova i numeri inventati

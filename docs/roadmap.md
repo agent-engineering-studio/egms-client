@@ -26,8 +26,8 @@ flowchart LR
 ## Where it started (0.7.0)
 
 Search and download with the CLMS key, mosaics, tables and GeoParquet,
-L2 → vertical and east-west (`decompose`), time-series analysis, an MCP
-server, `llms.txt` and a skill. [Limen](https://github.com/agent-engineering-studio/limen)
+L2 → vertical and east-west (`decompose`), time-series analysis, a tool
+server for AI assistants (removed in 0.12.0, see below), `llms.txt` and a skill. [Limen](https://github.com/agent-engineering-studio/limen)
 uses the pure functions and `mosaic` for its landslide features. Measured
 there (limen#380): the EGMS features alone separate landslide cells from
 the others with an AUC of 0.48-0.54, so they carry no weight in the rules.
@@ -71,7 +71,7 @@ measured neighbourhood, and keep both apart from "not measured".
 ## 3 · Freshness and the archive's contract ✅
 
 [`releases.window`](api/releases.md) gives the real dates of a release; the
-MCP answers carry them. `egms releases --check` and three new live checks
+answers carry them. `egms releases --check` and three new live checks
 notice a new release, a reprocessed tile (`_2`) or a changed answer.
 
 **Check:** the 2020-2025 L3 window is 2020-12-09 to 2025-11-19, read from
@@ -132,8 +132,9 @@ inside. A check of the Bologna slowdown against a source.
 [Facts first, then words](ai.md). [`facts`](api/facts.md) gives answers as
 data. Each number comes with its release, its window, its files, its
 reliability, the licence and notes. A place with no cell is `null`, never 0.
-The MCP tools return these facts. There are two new tools: `moving_points`
-and `check_answer`. [`check`](api/check.md) holds `words` (a template in
+[`answers`](api/answers.md) fetches the tiles and returns these facts in
+one call (`find_files`, `velocity_at`, `area_summary`, `moving_points`), and
+`check_answer` runs the three checks. [`check`](api/check.md) holds `words` (a template in
 Italian and English that is checked before it returns), `check_text`,
 `check_signs` and `check_claims`; `egms check` runs them from a shell. A
 fidelity set of 6 questions is scored offline in CI. `llms.txt` and the
@@ -161,14 +162,13 @@ first is caught without a model.
 
 ## 6 · Docker, a page for a Comune, notebooks ✅
 
-`docker compose up` (or `make up`) starts four containers, named
+`docker compose up` (or `make up`) starts three containers, named
 `egms-client-*`, on ports that the other libraries do not use, all on
 127.0.0.1:
 
 - `egms-client-ui` (3003): the page;
 - `egms-client-api` (internal): `demo/api.py`, `facts` and `words` behind a few URLs;
-- `egms-client-notebook` (8889): JupyterLab;
-- `egms-client-mcp` (8768): the MCP server over HTTP.
+- `egms-client-notebook` (8889): JupyterLab.
 
 Every setting is in `.env`, and `.env.example` names them all; a test
 checks it. The CLMS key is mounted read-only and never copied into an
@@ -187,7 +187,7 @@ answers "+145,2 mm/anno" at Rione Terra, the map comes back as a PNG, the
 header allows only the configured frames, there is no key in the image and
 the API does not run as root. Locally, with the real key: Gioia del Colle
 gives -0.4 mm/year vertical and +1.8 east-west (2 tiles, 58 s the first
-time, then from the volume). MCP over HTTP lists its 6 tools. 221 tests.
+time, then from the volume). 221 tests.
 
 **What is not there.** A proxy with HTTPS (the ente's). Accessibility checked
 with a tool (the page uses the kit's components, landmarks and

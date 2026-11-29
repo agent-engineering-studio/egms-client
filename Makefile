@@ -9,7 +9,7 @@ init: ## Install everything for development (needs uv), and say what to run next
 	@echo "no key needed:  make check   |   make demo (the page on the benchmark crops)"
 	@echo "with the CLMS key in .env (cp .env.example .env):"
 	@echo "  uv run egms init --bbox west,south,east,north   # the tiles of an area, once"
-	@echo "  make up                                         # the page, notebooks and MCP"
+	@echo "  make up                                         # the page and the notebooks"
 
 check: lint typecheck test ## The gate of CI: lint, typecheck, test
 
@@ -61,13 +61,12 @@ bench: ## Score the known cases and the fidelity set offline, as CI does
 MKDATA = root="$${DATA_ROOT:-$$(sed -n 's/^DATA_ROOT=//p' .env 2>/dev/null | tail -n 1 | tr -d '"')}"; \
 	mkdir -p "$${root:-./data}/egms-client"
 
-up: ## The page, the notebooks and the MCP server in Docker (http://127.0.0.1:3003)
+up: ## The page and the notebooks in Docker (http://127.0.0.1:3003)
 	@$(MKDATA)
-	docker compose --profile notebook --profile mcp up -d --build
+	docker compose --profile notebook up -d --build
 	@echo "page:      http://127.0.0.1:$${EGMS_UI_PORT:-3003}"
 	@echo "back office: http://127.0.0.1:$${EGMS_ADMIN_PORT:-3004} (EGMS_ADMIN_* in .env)"
 	@echo "notebooks: http://127.0.0.1:$${EGMS_NOTEBOOK_PORT:-8889} (token: make logs)"
-	@echo "MCP:       http://127.0.0.1:$${EGMS_MCP_PORT:-8768}/mcp"
 
 demo: ## Only the page, on the crops of the benchmark: no key needed
 	@$(MKDATA)
@@ -78,10 +77,10 @@ admin-password: ## The hash of the administrator's password, for EGMS_ADMIN_PASS
 	@uv run --group demo python demo/admin.py hash
 
 down: ## Stop the containers (the downloaded tiles stay in DATA_ROOT)
-	docker compose --profile notebook --profile mcp --profile tools down
+	docker compose --profile notebook --profile tools down
 
 logs: ## Follow the logs of the containers
-	docker compose --profile notebook --profile mcp logs -f --tail=50
+	docker compose --profile notebook logs -f --tail=50
 
 clean: ## Remove what the targets build (downloaded data stays)
 	rm -rf dist site htmlcov .coverage .pytest_cache .mypy_cache .ruff_cache

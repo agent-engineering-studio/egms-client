@@ -17,14 +17,14 @@ way. For each piece of data it shows three things:
 
 ## What exists today
 
-| Library | Answers as data | Common keys | MCP |
-|---|---|---|---|
-| dpc-radar | `facts.py` (rain grid, trust, rarity, alert zones) | `source`, `unit`, `time`, `score`, `reliable` | yes |
-| rainfall-thresholds | `facts.py` (threshold, events) | `source`, `unit` in key names (`_mm`, `_h`) | yes |
-| ispra-idrogeo | `grounding.py`, `reliability.py` | `source`, `reliability` | yes |
-| egms-client | `facts.py` (velocity, area, moving points) | `unit`, `measured`, `reliability`, `window`, `files`, `licence`, `notes` | yes |
-| firms-client | `summary.py` | few | yes |
-| effis-client | none yet | none | no |
+| Library | Answers as data | Common keys |
+|---|---|---|
+| dpc-radar | `facts.py` (rain grid, trust, rarity, alert zones) | `source`, `unit`, `time`, `score`, `reliable` |
+| rainfall-thresholds | `facts.py` (threshold, events) | `source`, `unit` in key names (`_mm`, `_h`) |
+| ispra-idrogeo | `grounding.py`, `reliability.py` | `source`, `reliability` |
+| egms-client | `facts.py` (velocity, area, moving points) | `unit`, `measured`, `reliability`, `window`, `files`, `licence`, `notes` |
+| firms-client | `summary.py` | few |
+| effis-client | none yet | none |
 
 The libraries already say most of the same things, with different names.
 `unit` is sometimes a key and sometimes a suffix (`max_mm`). The time is
@@ -59,14 +59,14 @@ All three share an **envelope**, the part that makes a number honest:
 
 | Field | Meaning | Required |
 |---|---|---|
-| `schema` | `"opendata-record/v1"` | yes |
-| `kind` | `observation`, `fact` or `layer` | yes |
-| `source` | `{name, url, licence, attribution}` | yes |
-| `made_by` | the library or device that wrote it, with its version | yes |
+| `schema` | `"opendata-record/v1"` |
+| `kind` | `observation`, `fact` or `layer` |
+| `source` | `{name, url, licence, attribution}` |
+| `made_by` | the library or device that wrote it, with its version |
 | `time` | `{instant}`, or `{first, last, exact}` for a window, or `null` when the source gives no dates | yes, may be `null` |
-| `where` | GeoJSON geometry, WGS84 (EPSG:4326) | yes |
+| `where` | GeoJSON geometry, WGS84 (EPSG:4326) |
 | `reliability` | `{score, reliable, method, reasons}`, or `null` if unknown | yes, may be `null` |
-| `notes` | short sentences a reader must see | no |
+| `notes` | short sentences a reader must see |
 
 ### 1. `observation`: one value at one place and time
 
@@ -169,7 +169,8 @@ These are the rules egms-client already follows. The schema makes them checkable
 1. A function `to_records(facts) -> list[dict]` next to its `facts.py`.
 2. A copy of the schema file in its tests, and one test that validates its
    output against it. No import of any other library.
-3. Its MCP tools may return records too, so an assistant sees the same shape.
+3. Its public functions may return records too, so an assistant built on
+   them sees the same shape.
 
 ## The app
 

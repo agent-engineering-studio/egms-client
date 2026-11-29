@@ -6,10 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-Next: a minor release (0.12.0). Not to release before `limen-core` has measured whether the feature tells cells with a landslide from the others.
+## [0.12.0] - 2026-11-29
+
+The library handles data only: the MCP server is gone, and everything it did is public Python API, so a tool server elsewhere rebuilds each tool with one call.
+
+### Removed
+
+- The MCP server: `egms_client.mcp_server` (`create_server`, `run`, `MAX_TILES`), the command `egms mcp`, the extra `mcp` (and its dependency `mcp`), the `mcp` service and profile of `compose.yaml`, `EGMS_MCP_PORT`, and its documentation page. Breaking: build the tools on `egms_client.answers` instead.
 
 ### Added
 
+- `egms_client.answers`: one call from the archive to the facts (extra `raster`). `find_files(archive, box, *, level="L3", release=None, max_listed=50) -> FilesFound`, `velocity_at(archive, lon, lat, *, component="U", release=None, directory=None)`, `area_summary(archive, box, *, component="U", release=None, stable_band=2.0, directory=None, max_tiles=9)`, `moving_points(archive, box, *, component="U", release=None, threshold=5.0, limit=10, directory=None, max_tiles=9)`, `tiles_over(archive, box, *, component, release, directory=None, max_tiles=9)`, `latest_release(archive, release=None)`, `check_box(box)`; the constants `MAX_TILES`, `MAX_LISTED`, `MAX_MOVING`; the types `Box`, `FileInfo`, `FilesFound`. A box upside down or touching more than `max_tiles` tiles raises `ValueError` before any download.
+- `egms_client.check.check_answer(text, facts, *, lang="en") -> Checked`: `check_text`, `check_signs` and `check_claims` in one call, as data (`ok`, `numbers_not_in_facts`, `wrong_sign`, `wrong_fact`). Exported from the package with `Checked`.
+- `egms_client.facts.ANSWER_RULES`: the rules for whoever words an answer from the facts, for an assistant or a tool server built on these functions. Exported from the package.
 - `egms_client.asof`: ground motion as of a date. `motion_before(frame, rows, *, window_days, min_points, min_acquisitions, min_history_days=365, include_day=False, z=None)` takes an L3 table with its series and pairs of a cell and a date, and gives one `MotionBefore` per pair: `velocity_before` (the last `window_days` before the date) and `velocity_long` (from the first acquisition to the start of the window) as two numbers, their `change`, `change_z` against the noise of each point, the counts they rest on (`points`, `points_used`, `acquisitions_long`, `acquisitions_before`, `window_first`, `window_last`), and `None` with a reason where there are too few. Nothing after the date is read, and an acquisition on the day itself does not count unless `include_day=True`. The annual cycle of the earlier series is taken off the window, so six months of a season are not read as a trend. `Series(frame)` reads a table once for many rows (10,000 rows on a tile of 170,000 points: under a second); `to_frame(rows)` gives a DataFrame. No network, no calibration: the minimums have no default.
 
 ### Fixed
@@ -163,7 +172,7 @@ Docker and a page for a Comune.
   benchmark crops; a test checks they do not drift.
 - Docker: `compose.yaml` (`name: egms-client`) with `egms-client-api`,
   `egms-client-ui` (127.0.0.1:3003), `egms-client-notebook` (8889, profile
-  `notebook`) and `egms-client-mcp` (8768, profile `mcp`). The key is mounted
+  `notebook`) and a tool server (8768, removed in 0.12.0). The key is mounted
   read-only from `./secrets` and never copied into an image
   (`.dockerignore`). A complete `.env.example` comes with it. New targets
   `make up`, `demo`, `down` and `logs`.

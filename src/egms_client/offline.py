@@ -9,7 +9,7 @@
 
 Each tile goes through :meth:`~egms_client.client.EgmsArchive.fetch_tile`, so
 what ``init`` leaves on the disk is exactly the cache that ``fetch_tile``,
-``velocity_at``, the MCP server and the page read afterwards: the GeoTIFF of
+``velocity_at``, :mod:`egms_client.answers` and the page read afterwards: the GeoTIFF of
 each tile and component, and an ``…absent`` marker for a tile at sea. Run it
 again and a tile already there costs nothing, not even a search.
 

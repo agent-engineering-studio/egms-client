@@ -12,9 +12,10 @@ ready) that carries, next to each number:
 * ``licence`` and ``notes``: the credit EGMS asks for, and what a number is
   not (not measured is not zero; a velocity is not an alert).
 
-The MCP server returns these dicts; :mod:`egms_client.check` checks a text
-written from them. Pure: no network, only the GeoTIFFs (and, for the fit of
-the series, the L3 attributes) given. Needs the ``raster`` extra.
+:mod:`egms_client.answers` fetches the tiles and returns these dicts;
+:mod:`egms_client.check` checks a text written from them. :data:`ANSWER_RULES`
+are the rules for whoever words an answer from them. Pure: no network, only
+the GeoTIFFs (and, for the fit of the series, the L3 attributes) given. Needs the ``raster`` extra.
 """
 
 from __future__ import annotations
@@ -43,6 +44,33 @@ LICENCE = (
 
 #: What every answer reminds.
 NOT_TODAY = "The data stop at the end of the window: they do not describe the ground of today."
+
+ANSWER_RULES = """\
+The Copernicus European Ground Motion Service (EGMS): how fast the ground
+moves across Europe, measured by Sentinel-1 radar (InSAR), in mm/year.
+
+- Component "U" is vertical (negative: the ground goes down), "E" east-west
+  (negative: west). Ortho L3 is a 100 m grid; L2A/L2B are measurement points
+  along the satellite's line of sight.
+- Quote numbers only as the functions of egms_client.answers and
+  egms_client.facts return them, with their release, window and file. The
+  window is when the satellites measured: say that the data stops there,
+  and do not describe the ground of today with it.
+- Say how far to trust a number (reliability: score, coverage, reasons).
+  null is "not measured", never zero. Keep the sign: negative "U" is down.
+- Before answering, pass your text and the facts to check_answer
+  (egms_client.check), and fix what it finds.
+- A velocity is evidence, not a safety verdict: do not tell anyone that a
+  building, slope or area is safe or dangerous.
+- Boxes are west, south, east, north in degrees. Use find_files to check
+  sizes before suggesting downloads.
+- Data: EGMS, (c) European Union, Copernicus Land Monitoring Service."""
+"""The rules for whoever words an answer from these facts.
+
+Meant for whoever builds an assistant or a tool server on the functions of
+this library: give it as the server's instructions or in the system prompt.
+The numbers come from the data, never from the model.
+"""
 
 MEANING = {
     "U": "vertical: positive up, negative down (subsidence)",
@@ -221,7 +249,7 @@ def area(
     release: str,
     stable_band: float = 2.0,
 ) -> dict[str, Any]:
-    """Statistics of the L3 velocity over a box in degrees (``mcp_server.summarize``)."""
+    """Statistics of the L3 velocity over a box in degrees (see :func:`summarize`)."""
     tiffs = list(tiffs)
     stats = summarize(tiffs, box=box, stable_band=stable_band)
     measured = stats["cells_with_data"] > 0
@@ -590,6 +618,7 @@ def _cells(facts: dict[str, Any], key: str) -> list[dict[str, Any]]:
 
 
 __all__ = [
+    "ANSWER_RULES",
     "LICENCE",
     "MEANING",
     "NOT_TODAY",

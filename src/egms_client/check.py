@@ -15,6 +15,8 @@ should quote them and nothing else. Three checks, from the loosest:
   one of *its* fact. "The vertical velocity is -4.5" where the facts give
   -4.5 to the regional median is a swap that the first check cannot see.
 
+:func:`check_answer` runs the three and says whether the text may go out.
+
 Texts can be in English (``lang="en"``: ``1,234.5``) or Italian
 (``lang="it"``: ``1.234,5``). Digits inside a word (``E47N19``, ``L3``) are
 not numbers. Pure: no network, no model.
@@ -26,7 +28,7 @@ import math
 import re
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, TypedDict
 
 Lang = Literal["en", "it"]
 
@@ -465,12 +467,43 @@ def _equal(token: str, fact: Any, lang: Lang) -> bool:
     return not (n.sign and value and (n.sign > 0) != (value > 0))
 
 
+class Checked(TypedDict):
+    """What :func:`check_answer` found: ``ok`` is true when the three lists are empty."""
+
+    ok: bool
+    numbers_not_in_facts: list[str]
+    wrong_sign: list[str]
+    wrong_fact: list[str]
+
+
+def check_answer(text: str, facts: dict[str, Any], *, lang: Lang = "en") -> Checked:
+    """Check a text against the facts it was written from, before giving it to a person.
+
+    Runs :func:`check_text`, :func:`check_signs` and :func:`check_claims`
+    and returns, as plain data (JSON ready): the numbers of the text that
+    the facts do not hold, the ones with the wrong sign ("sinks by 4" where
+    the facts give +4), and the ones said of the wrong fact. ``ok`` is true
+    when all three are empty. No network.
+    """
+    strangers = check_text(text, facts, lang=lang)
+    signs = [str(m) for m in check_signs(text, facts, lang=lang)]
+    claims = [str(m) for m in check_claims(text, facts, lang=lang)]
+    return Checked(
+        ok=not (strangers or signs or claims),
+        numbers_not_in_facts=strangers,
+        wrong_sign=signs,
+        wrong_fact=claims,
+    )
+
+
 __all__ = [
     "TEMPLATES",
+    "Checked",
     "Misquote",
     "Number",
     "Sentence",
     "at",
+    "check_answer",
     "check_claims",
     "check_signs",
     "check_text",

@@ -15,7 +15,7 @@ What the project handles, to judge a report:
 - **No personal data.** The library reads open data of the European Ground
   Motion Service. The page keeps the tiles it downloads and the records you
   give it, nothing about its visitors.
-- **The page and the MCP server answer anyone who reaches them.** In
+- **The page answers anyone who reaches it.** In
   `compose.yaml` every port is bound to `127.0.0.1`. The API reads a
   longitude and a latitude and answers only inside the area of the page, so
   no visitor can start a download elsewhere. Put a reverse proxy with HTTPS
@@ -32,7 +32,7 @@ What the project handles, to judge a report:
   new token.
 - **`ANTHROPIC_API_KEY` is read only by `benchmarks/faithful.py`**, to ask a
   model for answers that the library then checks. Nothing in the library, the
-  command line, the MCP server or the page calls a model.
+  command line or the page calls a model.
 
 Whoever hosts the page stays responsible for HTTPS, for the tiles of the
 background map (`EGMS_UI_TILES`: by default they come from OpenStreetMap,

@@ -121,7 +121,6 @@ pip install egms-client           # login, search, download
 pip install "egms-client[raster]" # + mosaics (numpy, rasterio, pyproj)
 pip install "egms-client[tables]" # + CSVs as pandas / GeoParquet (pandas, pyarrow, pyproj)
 pip install "egms-client[xarray]" # + maps and series as xarray DataArray
-pip install "egms-client[mcp]"    # + an MCP server for AI agents (egms mcp)
 ```
 
 Python 3.12 or newer.
@@ -350,7 +349,6 @@ make up                   # or: make demo, with no key, on the crops of the benc
 | `egms-client-admin` | http://127.0.0.1:3004 | the back office: files and sensors, with the administrator of `.env` (off without it) |
 | `egms-client-api` | inside Docker, port 8010 | `demo/api.py`: `facts` and `words` behind a few URLs |
 | `egms-client-notebook` | http://127.0.0.1:8889 | JupyterLab on the notebooks (`--profile notebook`) |
-| `egms-client-mcp` | http://127.0.0.1:8768/mcp | the MCP server over HTTP (`--profile mcp`) |
 
 Every setting is in [`.env.example`](https://github.com/agent-engineering-studio/egms-client/blob/main/.env.example),
 and the place can also come from the address:
@@ -406,7 +404,7 @@ result = await init(bbox=(15.3, 40.0, 16.9, 41.3), release="2020-2025")
 print(len(result.downloaded), len(result.skipped), len(result.absent), result.failed)
 ```
 
-Each tile goes through `fetch_tile`, so `velocity_at`, the MCP server and the
+Each tile goes through `fetch_tile`, so `velocity_at`, `egms_client.answers` and the
 page find it there. Run it again and a tile already on the disk costs nothing,
 not even a search: with `release` given, the second run asks the archive
 nothing. At most two files download at once (the archive's limit per
@@ -913,7 +911,7 @@ All checked against the live archive on 3 November 2026.
 | `.fetch_tile(tile, component, release, dir)` | GeoTIFF path (cached), or `None`. |
 | `.velocity_at(lon, lat, component=, release=, dir)` | The L3 velocity of the cell at a point, with its file (`PointVelocity`). |
 | `egms_client.sync.Archive` | The same methods without `async`, for scripts and notebooks. |
-| `egms mcp` / `mcp_server.create_server()` | EGMS as tools for AI agents (extra `mcp`). |
+| `answers.find_files(archive, box)` / `.velocity_at(archive, lon, lat)` / `.area_summary(archive, box)` / `.moving_points(archive, box)` | One call from the archive to the facts: the tiles fetched (bounded by `max_tiles`), the answer as data (extra `raster`). |
 | `tiles_for_bounds(minx, miny, maxx, maxy)` | Tiles covering a rectangle (EPSG:3035 m). |
 | `tile_for_point(x, y)` | The tile containing a point (EPSG:3035 m). |
 | `tile_id((e, n))` / `parse_tile_id(text)` | `(47, 19)` ↔ `"E47N19"`. |
@@ -931,7 +929,7 @@ All checked against the live archive on 3 November 2026.
 | `analysis.fit(df, start=, end=)` / `.trend_change(df)` / `.unwrapping_jumps(df)` | The archive's model on any window, with the seasonal peak; the date a velocity changes; ±27.7 mm processing steps. |
 | `reliability.trust(tiffs, lon, lat, attributes=)` / `.coverage_map(values)` | How far to trust the velocity at a point: score, coverage, reasons, regional median; the coverage of every cell of a grid. |
 | `facts.velocity(tiffs, lon, lat, release=)` / `.area(...)` / `.moving_points(...)` | Answers as data for people and agents: every number with release, window, files, reliability, licence, notes. |
-| `check.words(facts, lang)` / `.check_text` / `.check_signs` / `.check_claims` | A text in English or Italian that only quotes the facts; checks for invented numbers, flipped signs, swaps. |
+| `check.words(facts, lang)` / `.check_answer` / `.check_text` / `.check_signs` / `.check_claims` | A text in English or Italian that only quotes the facts; checks for invented numbers, flipped signs, swaps. |
 | `cells.per_cell(cells, up, east, acceleration=, seasonality=, rmse=)` / `.square_cells(...)` / `.on_grid(frame, column, like)` / `.to_frame(stats)` | Per-cell statistics for a model: medians and tails with their sign, signed acceleration on the velocity's pixels, valid pixels, score; `None` where not measured. |
 | `asof.motion_before(frame, rows, window_days=, min_points=, min_acquisitions=)` / `.Series(frame)` / `.to_frame(rows)` | Ground motion as of a date, per cell: the velocity of the months before the date next to the long-term one, with the counts they rest on; nothing after the date is read; `None` where there are too few. |
 | `releases.window(release, level)` / `.age_days(w, today)` / `.new_releases(published)` | The real dates a release covers; how old it is; releases this version has not seen (`egms releases --check`). |
@@ -945,32 +943,40 @@ Lower level, for your own HTTP layer: `token_request` / `parse_token`,
 
 ## With an AI assistant
 
-### As tools: an MCP server
+### As functions: answers in one call
 
-`egms mcp` (extra `mcp`) serves EGMS as tools to any
-[MCP](https://modelcontextprotocol.io/) client: Claude Desktop, Claude Code,
-IDE assistants. Ask "is the ground moving under Pozzuoli?" and the answer
+[`egms_client.answers`](https://agentengineering.it/egms-client/api/answers/)
+(extra `raster`) gives what an assistant, a tool server or a web API needs,
+one call each. Ask "is the ground moving under Pozzuoli?" and the answer
 is computed from the data:
 
-| Tool | What it returns |
+| Function | What it returns |
 |---|---|
-| `releases` | the published releases |
-| `find_files(west, south, east, north, level)` | the files over a box and their size; nothing downloaded |
-| `velocity_at(lon, lat, component)` | the L3 velocity of the 100 m cell at a point, how far to trust it, its surroundings |
-| `area_summary(west, south, east, north, component)` | coverage, mean, percentiles, share sinking / rising, the 5 fastest cells |
-| `moving_points(west, south, east, north, component, threshold)` | the cells that move against the median of the box, each reliable or not |
-| `check_answer(text, facts, lang)` | the numbers of a text the facts do not hold, the wrong signs, the swaps |
+| `archive.releases()` | the published releases |
+| `answers.find_files(archive, box, level=)` | the files over a box and their size; nothing downloaded |
+| `answers.velocity_at(archive, lon, lat, component=)` | the L3 velocity of the 100 m cell at a point, how far to trust it, its surroundings |
+| `answers.area_summary(archive, box, component=)` | coverage, mean, percentiles, share sinking / rising, the 5 fastest cells |
+| `answers.moving_points(archive, box, component=, threshold=)` | the cells that move against the median of the box, each reliable or not |
+| `check_answer(text, facts, lang=)` | the numbers of a text the facts do not hold, the wrong signs, the swaps |
+
+```python
+from egms_client import ANSWER_RULES, EgmsArchive, answers, check_answer
+
+async with EgmsArchive() as archive:
+    facts = await answers.area_summary(archive, (14.05, 40.80, 14.20, 40.88))
+```
 
 Every answer is **facts** ([`egms_client.facts`](https://agentengineering.it/egms-client/api/facts/)):
 each number with its release, its window (when the satellites measured),
-the files it was read from, how far to trust it, the licence and notes. The
-server's instructions tell the model to quote numbers only as returned, to
-keep their sign, to say how far to trust them and when the data stop, never
-to turn a velocity into a safety verdict, and to pass its text to
-`check_answer` before answering. `area_summary` and `moving_points`
-download at most `--max-tiles` L3 tiles per box (9 by default, about 60 MB
-each, kept for the next call). The key stays in the server's environment
-and never enters the conversation.
+the files it was read from, how far to trust it, the licence and notes.
+`ANSWER_RULES` holds the rules for whoever words an answer: quote numbers
+only as returned, keep their sign, say how far to trust them and when the
+data stop, never turn a velocity into a safety verdict, and pass the text
+to `check_answer` before answering; give it as the instructions of the
+assistant. `area_summary` and `moving_points` download at most `max_tiles`
+L3 tiles per box (9 by default, about 60 MB each, kept for the next call)
+and refuse a larger box with a `ValueError`. The key stays in the
+environment of the process and never enters the conversation.
 
 ### Words that only quote the facts
 
@@ -988,28 +994,6 @@ what the checks catch: in hand-written answers with known faults, they
 catch 8 of 17 faults without a model. What they miss are swaps (a real
 number said of the wrong fact) and "0.0" for a place not measured. See
 [the AI layer](https://agentengineering.it/egms-client/ai/).
-
-In Claude Code:
-
-```bash
-claude mcp add egms -e EGMS_SERVICE_KEY_FILE=$HOME/clms-service-key.json \
-  -- uvx --from "egms-client[mcp]" egms mcp
-```
-
-In Claude Desktop (`claude_desktop_config.json`), or any client that
-launches a command:
-
-```json
-{
-  "mcpServers": {
-    "egms": {
-      "command": "uvx",
-      "args": ["--from", "egms-client[mcp]", "egms", "mcp"],
-      "env": { "EGMS_SERVICE_KEY_FILE": "/path/to/clms-service-key.json" }
-    }
-  }
-}
-```
 
 ### As documentation: `llms.txt` and a skill
 
@@ -1098,7 +1082,7 @@ Not promises, just directions where help would make a difference. Open an
 issue to discuss one before starting.
 
 The [roadmap](https://agentengineering.it/egms-client/roadmap/) goes further:
-time-series analysis and AI features (an MCP server, `llms.txt`, reports
+time-series analysis and AI features (answers as facts, `llms.txt`, reports
 that cite their data).
 
 | Idea | Why it matters | Good for |

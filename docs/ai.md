@@ -29,7 +29,9 @@ Each answer is a plain dict. Next to every number: `release`, `window`
 (the first and last acquisition: the data stop there), `files`,
 `reliability`, `licence`, and `notes` (not measured is not zero; a velocity
 is not an alert). A place with no cell has `measured: false` and `null`,
-never 0. The [MCP server](api/mcp.md) returns these dicts.
+never 0. [`egms_client.answers`](api/answers.md) fetches the tiles and
+returns these dicts in one call: `find_files`, `velocity_at`,
+`area_summary`, `moving_points`.
 
 ## Words and checks
 
@@ -48,8 +50,10 @@ never 0. The [MCP server](api/mcp.md) returns these dicts.
   the one of *its* fact. It finds the swap "the median is +118.9" where
   118.9 is the velocity against the median.
 
-The MCP tool `check_answer` and the command `egms check answer.md
-facts.json` run all three.
+`check_answer(text, facts)` and the command `egms check answer.md
+facts.json` run all three. `egms_client.ANSWER_RULES` holds the rules for
+whoever words an answer from the facts: give it as the instructions of an
+assistant or a tool server built on these functions.
 
 ## How faithful: the fidelity set
 
