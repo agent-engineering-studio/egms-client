@@ -2,6 +2,11 @@
 # real archive: its API is undocumented, and a change shows up here before it
 # shows up in a user's download. Needs the repository secret
 # EGMS_SERVICE_KEY (the CLMS service key JSON). A failure opens an issue.
+#
+# An archive that does not answer at all is not an archive that changed: on
+# 2026-11-30 every test ran into a connection timeout for an hour (#55). The
+# archive is asked first; if it does not answer, no test runs and the issue
+# says it was unreachable.
 name: live
 
 on:
@@ -23,7 +28,20 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked
+      - name: Is the archive reachable
+        id: reach
+        # Any HTTP status will do: only a network failure counts.
+        run: |
+          if curl -sS -o /dev/null --max-time 60 --retry 4 --retry-delay 30 --retry-all-errors \
+              https://egms.land.copernicus.eu/insar-api/archive/releases; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "::error::the EGMS archive did not answer"
+            exit 1
+          fi
       - name: Live archive checks
+        timeout-minutes: 20
         env:
           EGMS_LIVE: "1"
           EGMS_SERVICE_KEY: ${{ secrets.EGMS_SERVICE_KEY }}
@@ -32,7 +50,14 @@ jobs:
         if: failure() && github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
+          REACHABLE: ${{ steps.reach.outputs.ok }}
         run: |
-          gh issue create --repo "$GITHUB_REPOSITORY" \
-            --title "Live archive check failed ($(date -u +%F))" \
-            --body "The weekly check against the EGMS archive failed: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}. The archive may have changed; see the failing test."
+          run="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          if [ "$REACHABLE" = "false" ]; then
+            title="Live archive check: archive unreachable ($(date -u +%F))"
+            body="The EGMS archive did not answer for about two minutes: $run. No test ran; nothing says the archive changed. Run the workflow again by hand."
+          else
+            title="Live archive check failed ($(date -u +%F))"
+            body="The weekly check against the EGMS archive failed: $run. The archive may have changed; see the failing test."
+          fi
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"

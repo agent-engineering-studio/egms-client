@@ -46,6 +46,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import limen_common
+
 #: A score from this value up is reliable.
 RELIABLE_FROM = 0.5
 
@@ -82,6 +84,18 @@ class Reliability:
     regional_median: float | None
     relative: float | None
     reasons: tuple[str, ...]
+
+    def common(self) -> limen_common.Reliability:
+        """This estimate on the scale every Limen library shares.
+
+        On :class:`limen_common.Reliability`, a point with no cell is *not
+        measured*, with no score: :attr:`score` says 0 for it, kept for the
+        callers of this library, but the shared convention says ``None``,
+        never 0. Otherwise the same score and the same reasons.
+        """
+        if self.velocity is None:
+            return limen_common.Reliability.not_measured(*self.reasons)
+        return limen_common.Reliability.of(self.score, *self.reasons)
 
 
 def trust(

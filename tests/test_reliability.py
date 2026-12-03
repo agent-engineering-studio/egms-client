@@ -88,3 +88,20 @@ def test_coverage_map_counts_the_disk_and_the_edges() -> None:
     assert share[3, 3] == pytest.approx(4 / 5)
     assert share[0, 0] == pytest.approx(1.0)  # only cells inside the grid count
     assert share[2, 3] == pytest.approx(4 / 5)
+
+
+def test_on_the_shared_scale_no_cell_has_no_score(tmp_path: Path) -> None:
+    values = np.full((SIZE, SIZE), 1.0)
+    values[20, 20] = np.nan
+    common = trust([_grid(tmp_path, values)], *_centre(), regional_radius_m=1_000).common()
+    assert not common.measured and common.score is None
+    assert common.level == "none" and common.reasons == (NOT_MEASURED,)
+
+
+def test_on_the_shared_scale_a_measured_cell_keeps_its_score(tmp_path: Path) -> None:
+    values = np.full((SIZE, SIZE), np.nan)
+    values[20, 20] = 5.0
+    r = trust([_grid(tmp_path, values)], *_centre(), regional_radius_m=1_000)
+    common = r.common()
+    assert common.measured and common.score == r.score and common.reasons == r.reasons
+    assert common.level == "poor"

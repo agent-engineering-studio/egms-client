@@ -352,10 +352,16 @@ def test_v2_is_a_valid_json_schema_with_its_own_id() -> None:
         schema("opendata-record/v3")
 
 
-def test_the_schemas_on_the_site_are_those_of_the_package() -> None:
-    for name in ("opendata-record-v1.json", "opendata-record-v2.json"):
-        packaged = ROOT / "src" / "egms_client" / "schema" / name
-        assert (ROOT / "docs" / "schema" / name).read_bytes() == packaged.read_bytes()
+def test_the_schema_on_the_site_is_that_of_the_package() -> None:
+    name = "opendata-record-v1.json"
+    packaged = ROOT / "src" / "egms_client" / "schema" / name
+    assert (ROOT / "docs" / "schema" / name).read_bytes() == packaged.read_bytes()
+
+
+def test_v2_is_the_one_copy_of_limen_common() -> None:
+    import limen_common.record
+
+    assert schema(SCHEMA_V2) == limen_common.record.schema()
 
 
 def test_v1_is_not_edited() -> None:

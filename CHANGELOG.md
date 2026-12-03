@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-03
+
+The retry policy, the data folder, the reliability scale and the schema `opendata-record/v2` come from [limen-common](https://github.com/agent-engineering-studio/limen-common), shared by every Limen library. `limen-common[http]` is a new dependency. ([#58](https://github.com/agent-engineering-studio/egms-client/issues/58))
+
+### Added
+
+- `Reliability.common()`: the estimate of `reliability.trust` on the scale the Limen libraries share (`limen_common.Reliability`). A point with no cell is *not measured*, with no score (`score` here still says 0 for it); otherwise the same score and reasons.
+- `ENV_LIB_DATA_DIR` (`"EGMS_CLIENT_DATA_DIR"`), exported from the package.
+
+### Changed
+
+- **Retry**: `EgmsArchive` retries through `limen_common.http`, with the same statuses as before (429, 502, 503, 504; not 500, which the token endpoint gives for a bad assertion) and the same doubling from `backoff_s`. New: a `Retry-After` header in seconds is honoured for the token, searches and lists too (it already was for downloads), and no wait between tries is longer than 30 s, whatever `backoff_s` (a download answered 429 still waits its `Retry-After`, or at least 30 s).
+- **Data folder**: `EGMS_CLIENT_DATA_DIR`, the name every Limen library uses, is read first (`limen_common.data_dir`). `EGMS_DATA_DIR` (`ENV_DATA_DIR`) is still read after it and will go in a future minor release. With neither variable nor `DATA_ROOT`, the folder stays the user cache (limen-common would say `./data/egms-client`).
+- **Schema**: `opendata-record/v2` is read from limen-common, one copy for every library; `records.SCHEMAS` now maps a version to `(package, file)`. `src/egms_client/schema/opendata-record-v2.json` and its copy on the documentation site are gone; its `$id` is now that of limen-common. v1 stays here, unchanged.
+
 ## [0.12.0] - 2026-11-29
 
 The library handles data only: the MCP server is gone, and everything it did is public Python API, so a tool server elsewhere rebuilds each tool with one call.

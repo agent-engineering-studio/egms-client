@@ -24,6 +24,8 @@ from types import TracebackType
 from typing import Any, Literal
 
 import httpx
+from limen_common.http import RetryPolicy, send
+from limen_common.paths import data_dir, env_name
 
 from egms_client.archive import (
     _CHUNK,
@@ -63,6 +65,8 @@ Keep = Literal["zip", "tiff", "csv", "xml", "parquet"]
 #: is the CSV without its time series (``<stem>.attributes.csv``, about a twentieth of it).
 TileKeep = Literal["tiff", "csv", "xml", "attributes"]
 
+#: What the archive answers when busy. Not 500: the token endpoint answers a
+#: malformed assertion with 500, and retrying it is pointless.
 _RETRY_STATUS = frozenset({429, 502, 503, 504})
 
 #: ``(hit, bytes received so far, bytes expected)``, as a download goes.
@@ -73,7 +77,11 @@ Progress = Callable[[Hit, int, int], None]
 #: be performed simultaneously" (seen on 2026-11-03).
 MAX_DOWNLOADS = 2
 
-#: The folder of this library alone: still read, but ``DATA_ROOT`` is the way.
+#: The folder of this library alone, the name every Limen library uses
+#: (``<LIB>_DATA_DIR``, :func:`limen_common.paths.env_name`).
+ENV_LIB_DATA_DIR = env_name("egms-client")
+#: The old name of :data:`ENV_LIB_DATA_DIR`: still read after it, until a
+#: future minor release.
 ENV_DATA_DIR = "EGMS_DATA_DIR"
 #: The root shared with Limen and the other libraries of agent-engineering-studio:
 #: each keeps its data in ``$DATA_ROOT/<package>``.
@@ -85,13 +93,18 @@ PACKAGE_DIR = "egms-client"
 def default_directory() -> Path:
     """Where downloads go when no directory is given.
 
-    ``EGMS_DATA_DIR`` if set; else ``$DATA_ROOT/egms-client``; else
-    ``egms-client`` in the user cache (``$XDG_CACHE_HOME``, or ``~/.cache``).
+    The rule of :func:`limen_common.data_dir`: ``EGMS_CLIENT_DATA_DIR`` if
+    set; else ``$DATA_ROOT/egms-client``. Two differences, kept for the
+    callers of this library: the old ``EGMS_DATA_DIR`` is still read after
+    ``EGMS_CLIENT_DATA_DIR``, and with no variable the folder is
+    ``egms-client`` in the user cache (``$XDG_CACHE_HOME``, or ``~/.cache``),
+    not ``./data/egms-client``.
     """
-    if configured := os.environ.get(ENV_DATA_DIR, "").strip():
-        return Path(configured).expanduser()
-    if root := os.environ.get(ENV_DATA_ROOT, "").strip():
-        return Path(root).expanduser() / PACKAGE_DIR
+    environ = {k: v.strip() for k, v in os.environ.items()}
+    if not environ.get(ENV_LIB_DATA_DIR) and environ.get(ENV_DATA_DIR):
+        environ[ENV_LIB_DATA_DIR] = environ[ENV_DATA_DIR]
+    if environ.get(ENV_LIB_DATA_DIR) or environ.get(ENV_DATA_ROOT):
+        return data_dir(PACKAGE_DIR, environ=environ).expanduser()
     cache = os.environ.get("XDG_CACHE_HOME", "").strip() or "~/.cache"
     return Path(cache).expanduser() / PACKAGE_DIR
 
@@ -152,7 +165,7 @@ class EgmsArchive:
         self._archive = archive_url.rstrip("/")
         self._clock = clock
         self._retries = retries
-        self._backoff_s = backoff_s
+        self._policy = RetryPolicy(retries=retries, backoff_s=backoff_s, statuses=_RETRY_STATUS)
         self._sleep = sleep
         self._token: Token | None = None
         self._bodies: dict[str, dict[str, Any]] = {}
@@ -194,21 +207,16 @@ class EgmsArchive:
             return self._token
 
     async def _new_token(self, now: float) -> Token:
-        for attempt in range(self._retries + 1):
-            try:
-                response = await self._client.post(
-                    self._key.token_uri,
-                    data=token_request(self._key, now=int(now)),
-                    headers={"Accept": "application/json"},
-                )
-            except httpx.TransportError:
-                if attempt == self._retries:
-                    raise
-            else:
-                if response.status_code not in _RETRY_STATUS or attempt == self._retries:
-                    return parse_token(response.status_code, response.content, now=now)
-            await self._sleep(self._backoff_s * 2**attempt)
-        raise AssertionError("unreachable")  # pragma: no cover
+        response = await send(
+            self._client,
+            "POST",
+            self._key.token_uri,
+            policy=self._policy,
+            sleep=self._sleep,
+            data=token_request(self._key, now=int(now)),
+            headers={"Accept": "application/json"},
+        )
+        return parse_token(response.status_code, response.content, now=now)
 
     async def releases(self) -> list[str]:
         """The published releases, oldest first (``["2020-2024", "2020-2025"]``)."""
@@ -498,7 +506,7 @@ class EgmsArchive:
         partial = directory / f"{hit.filename}.part"
         url = download_url(self._archive, hit)
         for attempt in range(self._retries + 1):
-            wait = self._backoff_s * 2**attempt
+            wait = self._policy.wait(attempt)
             try:
                 async with (
                     self._downloads,
@@ -580,18 +588,11 @@ class EgmsArchive:
         return await self._send(method, url, headers=token.headers(), **kwargs)
 
     async def _send(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
-        for attempt in range(self._retries + 1):
-            try:
-                response = await self._client.request(method, url, **kwargs)
-            except httpx.TransportError:
-                if attempt == self._retries:
-                    raise
-            else:
-                if response.status_code not in _RETRY_STATUS or attempt == self._retries:
-                    response.raise_for_status()
-                    return response
-            await self._sleep(self._backoff_s * 2**attempt)
-        raise AssertionError("unreachable")  # pragma: no cover
+        response = await send(
+            self._client, method, url, policy=self._policy, sleep=self._sleep, **kwargs
+        )
+        response.raise_for_status()
+        return response
 
 
 def _beside(tiff: Path, kept: str) -> Path:
