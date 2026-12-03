@@ -379,8 +379,11 @@ line). If you pass none:
    libraries of agent-engineering-studio, each in its own folder;
 2. otherwise `~/.cache/egms-client` (or `$XDG_CACHE_HOME/egms-client`).
 
-(`EGMS_DATA_DIR`, the folder of this library alone, is still read and wins
-over both, for compatibility.)
+`EGMS_CLIENT_DATA_DIR`, the folder of this library alone, wins over both:
+it is the name every Limen library uses (the rule of
+[limen-common](https://github.com/agent-engineering-studio/limen-common)).
+The old `EGMS_DATA_DIR` is still read after it, and will go in a future
+minor release.
 
 The directory is also the cache: whatever is already there is **not
 downloaded again**, so the next run with the same request only asks the

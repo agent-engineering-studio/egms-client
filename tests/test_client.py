@@ -355,3 +355,44 @@ def test_only_the_archive_refusal_counts_as_log_in() -> None:
     assert not _asks_to_log_in(b"<html>please log in</html>")
     assert not _asks_to_log_in(b'["log in"]')
     assert not _asks_to_log_in((FIXTURES / "releases.json").read_bytes())
+
+
+def test_a_busy_search_waits_as_long_as_the_server_says(service_key: ServiceKey) -> None:
+    """The retry policy of limen-common: ``Retry-After`` is honoured, within 30 s."""
+    waits: list[float] = []
+    answers = iter([httpx.Response(503, headers={"Retry-After": "5"}), None])
+
+    class Busy(Archive):
+        def __call__(self, request: httpx.Request) -> httpx.Response:
+            if request.url.path.endswith("/releases"):
+                busy = next(answers)
+                if busy is not None:
+                    return busy
+            return super().__call__(request)
+
+    async def record(seconds: float) -> None:
+        waits.append(seconds)
+
+    async def main() -> list[str]:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(Busy())) as client:
+            archive = EgmsArchive(client, service_key, archive_url=ARCHIVE, sleep=record)
+            return await archive.releases()
+
+    assert asyncio.run(main())
+    assert waits == [5.0]
+
+
+def test_a_500_of_the_archive_is_not_retried(service_key: ServiceKey) -> None:
+    """Not every status limen-common retries: a 500 here is an answer."""
+    calls: list[str] = []
+
+    class Broken(Archive):
+        def __call__(self, request: httpx.Request) -> httpx.Response:
+            if request.url.path.endswith("/releases"):
+                calls.append("releases")
+                return httpx.Response(500, text="broken")
+            return super().__call__(request)
+
+    with pytest.raises(httpx.HTTPStatusError):
+        run(Broken(), service_key, lambda a: a.releases())
+    assert calls == ["releases"]

@@ -50,6 +50,7 @@ from egms_client.check import Checked, check_answer
 from egms_client.client import (
     ENV_DATA_DIR,
     ENV_DATA_ROOT,
+    ENV_LIB_DATA_DIR,
     MAX_DOWNLOADS,
     EgmsArchive,
     Keep,
@@ -71,6 +72,7 @@ __all__ = [
     "ENV_DATA_ROOT",
     "ENV_KEY",
     "ENV_KEY_FILE",
+    "ENV_LIB_DATA_DIR",
     "LEVELS",
     "MAX_BBOX_DEG",
     "MAX_DOWNLOADS",

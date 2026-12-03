@@ -240,7 +240,7 @@ Its point may be exact, or known within 10 km, or missing. Its attributes are
 codes (the type of movement, the ISTAT codes), not numbers with a unit.
 
 v2 is a new file with a new id
-([`opendata-record-v2.json`](../schema/opendata-record-v2.json)). **v1 is not
+([`opendata-record-v2.json`](https://github.com/agent-engineering-studio/limen-common/blob/main/src/limen_common/schema/opendata-record-v2.json), now in limen-common). **v1 is not
 edited**: a record says which schema it follows in `schema`, and a v1 record
 is checked against v1. v2 only adds: every v1 example is valid as v2 with
 that one field changed.

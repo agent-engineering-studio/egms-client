@@ -1,7 +1,8 @@
 """Records of open data: one shape for every source the application reads.
 
 A record is a JSON object valid against ``schema/opendata-record-v1.json``
-or ``schema/opendata-record-v2.json``: its ``schema`` field says which.
+or ``opendata-record-v2.json`` (kept in limen-common, one copy for every Limen
+library): its ``schema`` field says which.
 It is an ``observation`` (one value at one place and time), a ``fact`` (an
 answer already computed) or a ``layer`` (a map). Every record says its
 source, licence, time window, place and how far to trust it.
@@ -46,10 +47,12 @@ from typing import Any
 SCHEMA = "opendata-record/v1"
 SCHEMA_V2 = "opendata-record/v2"
 
-#: Every version of the schema, and its file in the package.
+#: Every version of the schema, and its file: ``(package, path)``. v2 is the
+#: one copy in limen-common, which every Limen library checks against; v1,
+#: which only this library wrote, stays here.
 SCHEMAS = {
-    SCHEMA: "schema/opendata-record-v1.json",
-    SCHEMA_V2: "schema/opendata-record-v2.json",
+    SCHEMA: ("egms_client", "schema/opendata-record-v1.json"),
+    SCHEMA_V2: ("limen_common", "schema/opendata-record-v2.json"),
 }
 
 #: The reason a source gives when a place has no measurement.
@@ -90,7 +93,8 @@ def schema(version: str = SCHEMA) -> dict[str, Any]:
     """The JSON Schema of a version: ``"opendata-record/v1"`` (default) or ``/v2``."""
     if version not in SCHEMAS:
         raise ValueError(f"no schema {version!r}: {', '.join(SCHEMAS)}")
-    text = files("egms_client").joinpath(SCHEMAS[version]).read_text("utf-8")
+    package, name = SCHEMAS[version]
+    text = files(package).joinpath(name).read_text("utf-8")
     loaded: dict[str, Any] = json.loads(text)
     return loaded
 

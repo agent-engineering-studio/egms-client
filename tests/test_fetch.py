@@ -187,6 +187,7 @@ def test_fetch_needs_something_to_keep(service_key: ServiceKey, tmp_path: Path) 
 
 
 def test_the_default_directory_is_configurable(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("EGMS_CLIENT_DATA_DIR", raising=False)
     monkeypatch.setenv("EGMS_DATA_DIR", "/data/egms")
     monkeypatch.setenv("DATA_ROOT", "/srv/data")
     assert default_directory() == Path("/data/egms")
@@ -195,6 +196,15 @@ def test_the_default_directory_is_configurable(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.delenv("DATA_ROOT")
     monkeypatch.setenv("XDG_CACHE_HOME", "/cache")
     assert default_directory() == Path("/cache/egms-client")
+
+
+def test_the_name_every_limen_library_uses_comes_first(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("EGMS_CLIENT_DATA_DIR", "/data/limen")
+    monkeypatch.setenv("EGMS_DATA_DIR", "/data/egms")
+    monkeypatch.setenv("DATA_ROOT", "/srv/data")
+    assert default_directory() == Path("/data/limen")
+    monkeypatch.setenv("EGMS_CLIENT_DATA_DIR", "  ")  # blank is not set
+    assert default_directory() == Path("/data/egms")
 
 
 def test_without_a_client_it_opens_and_closes_its_own(service_key: ServiceKey) -> None:
