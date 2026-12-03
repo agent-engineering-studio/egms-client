@@ -49,7 +49,9 @@ that began before the window is partly in the long-term velocity and in its
 cycle: a point that turned from -5 to -40 mm/year a year before the date
 reads -46 over the last six months, not -40. This is a description of
 the series, not an alert, and nobody has yet measured that it tells cells
-with a landslide from the others.
+with a landslide from the others. That measure, and fetching the tiles it
+needs, belong to limen-core (``limen_core.cases``,
+``tools/measure_motion_asof.py``), not to this library.
 
 Needs the ``tables`` extra (pandas) for the table, and numpy.
 """

@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The agent skill (`skills/egms-client/SKILL.md`) and `egms_client.asof` say what belongs to limen-core: measuring whether a feature tells landslide cells apart (the AUC), and the ingestion of tiles for the platform, through `init`. The live check of the archive stays here. ([#57](https://github.com/agent-engineering-studio/egms-client/issues/57))
+
 ## [0.13.0] - 2026-12-03
 
 The retry policy, the data folder, the reliability scale and the schema `opendata-record/v2` come from [limen-common](https://github.com/agent-engineering-studio/limen-common), shared by every Limen library. `limen-common[http]` is a new dependency. ([#58](https://github.com/agent-engineering-studio/egms-client/issues/58))
