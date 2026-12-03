@@ -177,6 +177,27 @@ check_answer(text, point)  # ok, numbers_not_in_facts, wrong_sign, wrong_fact
 assistant that writes the answer. A box touching more than `max_tiles` L3
 tiles (9, about 60 MB each) raises `ValueError`: narrow it.
 
+## What belongs to limen-core, not here
+
+This library gets EGMS data and describes it. Two jobs that sound close are
+done by [limen-core](https://github.com/agent-engineering-studio/limen-core),
+which calls this library; do them there, not with ad hoc code here:
+
+- **Measuring whether a feature tells landslide cells apart** (the AUC of
+  `egms_client.asof.motion_before` or of any EGMS feature, with matched
+  controls, by region and by reliability): `limen_core.cases` and
+  `tools/measure_motion_asof.py` in limen-core. Until that measure beats
+  chance, do not present a velocity or its change as a predictor of
+  landslides.
+- **Data ingestion for the platform** (which tiles, which components, when,
+  kept where): limen-core decides, and fetches through
+  `egms_client.offline.init` (or `egms init`) into `$DATA_ROOT/egms-client`.
+  The full series of a tile (`keep` with `csv`) is about 250 MB: fetch it
+  once, beforehand, never inside an answer.
+
+What stays here: how to talk to the archive, and the weekly live check of
+its contract (`tests/live`).
+
 ## When reporting results
 
 State the release and its window, the level, the component and the file(s)
