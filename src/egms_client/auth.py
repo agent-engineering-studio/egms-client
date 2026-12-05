@@ -19,6 +19,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -134,6 +135,14 @@ def parse_token(status_code: int, body: bytes | str, *, now: float) -> Token:
     except ValueError:
         data = None
     if status_code != 200 or not isinstance(data, dict) or "access_token" not in data:
+        if data is None and status_code != 200:
+            raise EgmsError(
+                f"CLMS token refused (HTTP {status_code}): {_page_title(body)}. The token "
+                "endpoint answered with a web page, not JSON: it refuses the request "
+                "before reading it (filtered or down), whatever the key. A new key will "
+                "not help; try again later or ask the CLMS helpdesk.",
+                status_code=status_code,
+            )
         detail = data.get("message") if isinstance(data, dict) else str(body)[:200]
         raise EgmsError(
             f"CLMS token refused (HTTP {status_code}): {detail}", status_code=status_code
@@ -142,6 +151,13 @@ def parse_token(status_code: int, body: bytes | str, *, now: float) -> Token:
         access_token=str(data["access_token"]),
         expires_at=now + float(data.get("expires_in", ASSERTION_LIFETIME)),
     )
+
+
+def _page_title(body: bytes | str) -> str:
+    """The ``<title>`` of an HTML page, or its first 200 characters."""
+    text = body.decode("utf-8", "replace") if isinstance(body, bytes) else body
+    match = re.search(r"<title[^>]*>(.*?)</title>", text, re.IGNORECASE | re.DOTALL)
+    return " ".join(match.group(1).split()) if match else text.strip()[:200]
 
 
 def _b64(data: bytes) -> bytes:

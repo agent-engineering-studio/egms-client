@@ -199,7 +199,7 @@ need the key.
 has its own. The same `facts` and `words` can feed Limen's card for a cell,
 with the same checks.
 
-## 7 · Release 0.8.0 and the fourth episode
+## 7 · Release 0.8.0 and the fourth episode ✅
 
 The release ([#32](https://github.com/agent-engineering-studio/egms-client/pull/32)):
 version 0.8.0, wheel 83 KB, `publiccode.yml` updated. It goes to PyPI with
@@ -215,6 +215,6 @@ made from the benchmark crops by `scripts/blog_figures.py`.
 **Check:** the snippet of the article runs against the real archive and gives
 Rione Terra +145.2 mm/year, score 1, window 2020-12-09 to 2025-11-19.
 
-**What is not there.** The release on PyPI and the article online wait for
-the maintainer. The article must go out after the release: its snippet uses
-`facts` and `check`, which 0.7.0 does not have.
+**Done.** The releases are on PyPI (0.8.0 and the later ones, through
+`release.yml`), the article is online in Italian and English, and Limen
+pins the current minor release. The roadmap closed with #22.

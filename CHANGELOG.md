@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-05
+
+### Fixed
+
+- A token endpoint that answers with a web page instead of JSON (from 2026-11-30 `land.copernicus.eu/@@oauth2-token` answers an nginx 403 page to every request, a valid key or a made-up assertion alike) is now named for what it is. The `EgmsError` quotes the page's title rather than its HTML, and says that the endpoint refuses the request whatever the key, so a new key will not help. ([#55](https://github.com/agent-engineering-studio/egms-client/issues/55))
+- The weekly live check asks the token endpoint with a made-up assertion before running any test. If the answer is not JSON, no test runs and the issue it opens says the token endpoint refuses every request, not that the archive changed. ([#55](https://github.com/agent-engineering-studio/egms-client/issues/55))
+
 ### Changed
 
 - The agent skill (`skills/egms-client/SKILL.md`) and `egms_client.asof` say what belongs to limen-core: measuring whether a feature tells landslide cells apart (the AUC), and the ingestion of tiles for the platform, through `init`. The live check of the archive stays here. ([#57](https://github.com/agent-engineering-studio/egms-client/issues/57))
