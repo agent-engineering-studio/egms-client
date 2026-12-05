@@ -68,6 +68,23 @@ def test_a_non_json_refusal_is_quoted() -> None:
         parse_token(403, b"<html>forbidden</html>", now=0)
 
 
+def test_a_web_page_refusal_says_the_endpoint_refuses_any_key() -> None:
+    # What land.copernicus.eu/@@oauth2-token answered from 2026-11-30 (#55), to
+    # a valid assertion and to an invalid one alike.
+    page = (
+        b"<html>\r\n<head><title>403 Forbidden</title></head>\r\n<body>\r\n"
+        b"<center><h1>403 Forbidden</h1></center>\r\n<hr><center>nginx</center>\r\n"
+        b"</body>\r\n</html>\r\n"
+    )
+    with pytest.raises(EgmsError) as refused:
+        parse_token(403, page, now=0)
+    message = str(refused.value)
+    assert message.startswith("CLMS token refused (HTTP 403): 403 Forbidden. ")
+    assert "whatever the key" in message
+    assert "<html>" not in message
+    assert refused.value.status_code == 403
+
+
 def test_the_key_reads_the_downloaded_json_and_hides_the_private_part(
     service_key: ServiceKey,
 ) -> None:
